@@ -84,3 +84,23 @@ Specification notes:
 * `Requirement.getResource()` may return `null` for synthesized requirements, which the Resolver specification does not mention.
   The resolver only handles requirements of resources, so the model requires a resource.
 * Requirement attributes have no specified semantics.
+
+### `filters.als`
+
+Spec: [Filter Syntax](https://osgi.github.io/osgi/core/framework.module.html#framework.module.filtersyntax).
+
+* `Filter` has a `matches` relation to the capabilities it matches, defined by the semantic facts.
+  Filters are finite trees.
+* `And`, `Or` (at least one operand) and `Not` combine filters.
+* `Present`, `Equal`, `GreaterEq` and `LessEq` compare the attribute of a capability, `attribute` is the name and `value` a typed `Value`.
+* A comparison with a missing attribute is false, so a `Not` of it matches.
+* A version range such as `[a,b)` needs no model of its own: it is the filter `(&(version>=a)(!(version>=b)))`.
+
+Not modelled: substring and approximate (`~=`) matching, strings as ordered values, case insensitivity of attribute names, multi-valued attributes, and the requirement `filter` directive (the filter is not yet linked to a requirement).
+
+Specification notes:
+
+* The filter value is a string that the framework converts to the type of the compared attribute.
+  The model expects the filter to have the right type from the start, so a filter value of another type than the attribute never matches.
+  The specification behaves differently only for capabilities whose attribute has an unexpected type.
+* Approximate matching is implementation specific.
