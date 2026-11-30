@@ -14,6 +14,13 @@ The module is only part of the reactor when the `alloy` profile is active:
 
     mvn -Palloy verify
 
+## Tests
+
+Each model has a JUnit test class (e.g. `VersionsTest` for `versions.als`) that states what is expected from the model.
+Tests either run a named `check` or `run` command of the model, or append a small snippet with an additional command, so the expectation is visible in the test name.
+Every named command of a model must be used by its test class, otherwise the test fails.
+The tests use the pure Java SAT4J solver and need Java 17 (required by Alloy).
+
 ## Modelling principles
 
 * Scopes are small.

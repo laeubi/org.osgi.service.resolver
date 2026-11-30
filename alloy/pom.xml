@@ -11,11 +11,26 @@
 	<packaging>jar</packaging>
 	<description>Formal Alloy model of the OSGi Resolver specification</description>
 
+	<properties>
+		<!-- Alloy requires Java 17, the parent default is 8 -->
+		<maven.compiler.release>17</maven.compiler.release>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.alloytools</groupId>
 			<artifactId>org.alloytools.alloy.dist</artifactId>
 			<version>${alloy.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-api</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-engine</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
