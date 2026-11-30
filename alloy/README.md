@@ -6,7 +6,7 @@ Every step is small, so that it is easy to review and to reason about.
 
 The resolver specification builds on the Core Framework specification (module layer).
 Where the model relies on the specification text, the Alloy source links to the relevant section of https://osgi.github.io/osgi/core/.
-Where the specification is vague, incomplete or ambiguous, this is called out explicitly in the source and in the section of the module below.
+Where the specification is vague, incomplete or ambiguous, this is listed under *Specification notes* in the section of the module below.
 
 ## Build
 
@@ -37,41 +37,50 @@ The tests use the pure Java SAT4J solver and need Java 17 (required by Alloy).
 
 Spec: [Version](https://osgi.github.io/osgi/core/framework.module.html#i2655136), ordering in [`org.osgi.framework.Version`](https://osgi.github.io/osgi/core/framework.api.html#org.osgi.framework.Version).
 
-A `Version` has the three numeric parts `major`, `minor` and `micro`.
+* `Version` has the numeric parts `major`, `minor` and `micro`, all non-negative.
+* The qualifier is omitted, it only breaks ties in the ordering.
+* `lt` and `lte` order by `major`, then `minor`, then `micro`.
+* `zero` is the default version `0.0.0`.
+* Two versions with equal parts are the same atom.
 
-* The qualifier is omitted.
-  It only has marginal influence on resolution (it is merely the last tie-breaker in the ordering).
-* Parts are non-negative integers.
-  The default version `0.0.0` is available as `zero`.
-  The grammar allows arbitrarily large numbers, the model relies on small `Int` scopes instead.
-* Versions are unique by value, so two atoms never represent the same version.
-* `lt` and `lte` define the natural order: `major`, then `minor`, then `micro`.
-
-The `orderIsStrictTotal` check validates the order and `example` shows an instance.
-
-Assessment: the grammar and ordering are fully specified for this purpose, nothing is vague so far.
+Specification notes: none.
 
 ### `values.als`
 
 Spec: [typed attributes](https://osgi.github.io/osgi/core/framework.module.html#i3306043) and the [comparison rules of filters](https://osgi.github.io/osgi/core/framework.module.html#framework.module.filtersyntax).
 
-A `Value` is what an attribute can hold.
-The type of a value decides how it compares, for example versions are not compared as strings.
-Currently there are two types:
+* `Value` is what an attribute can hold, its type decides how it compares.
+* `StringValue` wraps the native Alloy `String`.
+* `VersionValue` wraps a `Version` and is ordered like it.
+* `equal`, `less` and `lessOrEqual` compare values.
+  Values of different types never compare.
 
-* `StringValue`: wraps the native Alloy `String`, so equality works out of the box.
-  Alloy has no string operations, so substring matching would need a dedicated model.
-* `VersionValue`: wraps a `Version` and is ordered like it.
+Not modelled: `Long`, `Double`, multi-valued attributes (`List`), ordering and substring matching of strings.
 
-`equal`, `less` and `lessOrEqual` compare values.
-Values of different types never compare, which matches the spec: if no comparison rule applies, the result is `false`.
+Specification notes:
 
-Not modelled yet:
+* If capabilities of one namespace use different types for the same attribute, the spec only implies that comparison fails (result `false`).
 
-* `Long`, `Double` and multi-valued attributes (`List`).
-  They are needed by some namespaces (e.g. a list of versions) and will be added when a namespace requires them.
-* Ordering and substring matching of strings.
-  Lexicographic ordering is irrelevant for the namespaces considered so far.
+### `resources.als`
 
-Assessment: the spec states that the type of the attribute value defines the comparison and that a failing conversion or comparison yields `false`.
-It does not say what happens if capabilities of the same namespace use different types for the same attribute, this is left to the filter semantics.
+Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html) (6.1 Introduction, 6.2 Resources, 6.3 Namespaces), API `org.osgi.resource`.
+
+* `Resource` declares its `capabilities` and `requirements`.
+  Every capability and requirement is declared by exactly one resource (`declaringResource`).
+* `Namespace` is a type of its own, so that specific namespaces can extend it.
+* `Capability` and `Requirement` each have a `namespace`, `attributes` (name to `Value`) and `directives` (name to string).
+* A resource never declares the same capability or requirement twice (same namespace, attributes and directives).
+  Since the API includes the resource in the equality, capabilities and requirements of different resources are never equal.
+* `capabilitiesIn` and `requirementsIn` look up what a resource declares in a namespace.
+
+Not modelled: the meaning of directives, case insensitivity of attribute names, hosted capabilities and requirements.
+
+Specification notes:
+
+* The equality of capabilities and requirements is only stated in the API documentation ([`Capability.equals`](https://osgi.github.io/osgi/core/framework.api.html#org.osgi.resource.Capability.equals-Object-), [`Requirement.equals`](https://osgi.github.io/osgi/core/framework.api.html#org.osgi.resource.Requirement.equals-Object-)), not in the specification chapter.
+* Because the declaring resource is part of the equality, a resolver can treat resources, capabilities and requirements as identity objects.
+  This holds only if a resource never declares duplicates (same namespace, attributes and directives), which the specification does not state.
+  The model assumes it.
+* `Requirement.getResource()` may return `null` for synthesized requirements, which the Resolver specification does not mention.
+  The resolver only handles requirements of resources, so the model requires a resource.
+* Requirement attributes have no specified semantics.
