@@ -179,3 +179,24 @@ Specification notes:
 * The spec does not say if the list of candidates may contain duplicates, or has to contain all matching capabilities.
   The model allows both.
 * The `effective` directive is only the "primary use case" of `isEffective`, implementations are free to use any test.
+
+### `wires.als`
+
+Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html) (Wire and declared Resources, Hosted Requirements and Capabilities), API [`Wire`](https://osgi.github.io/osgi/core/framework.api.html#org.osgi.resource.Wire).
+
+A wire connects a requirement to a capability.
+The result of a resolve operation is a set of wires, which wires are valid for a resolve operation is added in a later step.
+
+* `Wire` has a `requirement`, a `capability`, the `requirer` and the `provider`.
+  The requirer and provider are the resources hosting the requirement and the capability.
+  Hosting is not modelled yet, so they are the declaring resources.
+* Wires are equal if requirement, capability, requirer and provider are equal, so a connection is a single wire.
+* `fromCandidates` is an optional predicate: every wire connects a requirement to one of its candidates (`findProviders`).
+  Together with `wellFormed` it implies that the capability of a wire satisfies its requirement.
+
+Not modelled: hosted requirements and capabilities (fragments), the rules that make a set of wires a valid resolution.
+
+Specification notes:
+
+* The spec does not forbid a resource wiring to itself, e.g. a bundle importing its own export.
+  The model allows it.
