@@ -1,5 +1,6 @@
 /**
- * Resources, capabilities and requirements.
+ * Resources, capabilities and requirements, including the capabilities of the
+ * osgi.wiring.package and osgi.wiring.bundle namespaces.
  *
  * Resolution is added in later steps.
  *
@@ -22,15 +23,35 @@ sig Resource {
 }
 
 /**
- * A capability lives in a namespace.
- * Attribute and directive names are unique per capability.
+ * A capability lives in a namespace and has attributes, which requirements
+ * match with a filter. Attribute names are unique per capability.
+ * The directives of a capability are not a map here: the ones that matter for
+ * resolving are fields of the capabilities that support them, see
+ * WiringCapability and the typed capabilities below.
  * Names are case insensitive in filters, which is ignored for now.
- * The meaning of directives is added in later steps, here they are plain strings.
  */
 sig Capability {
 	namespace : one Namespace,
-	attributes : one Dictionary,
-	directives : String -> lone String
+	attributes : one Dictionary
+}
+
+/**
+ * A capability in an osgi.wiring.* namespace. These namespaces must support the
+ * mandatory directive: the attributes it names have to be used in the filter of
+ * a requirement for the capability to match.
+ * Spec: https://osgi.github.io/osgi/core/framework.resource.html (6.3.1 Matching)
+ */
+sig WiringCapability extends Capability {
+	mandatory : set String
+} {
+	namespace in WiringNamespace
+	// the spec does not say it, but a mandatory attribute the capability lacks could never match
+	mandatory in attributes.entries.Value
+}
+
+/** Exactly the capabilities of the osgi.wiring.* namespaces are wiring capabilities. */
+fact wiringCapabilities {
+	all c : Capability | c.namespace in WiringNamespace iff c in WiringCapability
 }
 
 /**
@@ -73,7 +94,7 @@ fun requirementsIn[r : Resource, name : String] : set Requirement {
 /**
  * A resource never declares the same capability twice.
  * The API defines capabilities as equal if namespace, directives, attributes
- * and resource are equal. As the resource is part of the equality, capabilities
+ * and resource are equal, only the mandatory directive is modelled for now. As the resource is part of the equality, capabilities
  * of different resources are never equal, so only duplicates within a resource
  * are excluded here.
  * Spec: https://osgi.github.io/osgi/core/framework.api.html#org.osgi.resource.Capability.equals-Object-
@@ -81,7 +102,7 @@ fun requirementsIn[r : Resource, name : String] : set Requirement {
 fact uniqueCapabilities {
 	all disj a, b : Capability |
 		capabilities.a != capabilities.b or a.namespace != b.namespace
-		or a.attributes != b.attributes or a.directives != b.directives
+		or a.attributes != b.attributes or a.mandatory != b.mandatory
 }
 
 /**
@@ -97,15 +118,80 @@ fact uniqueRequirements {
 /**
  * The capability can satisfy the requirement: they are in the same namespace
  * and the filter of the requirement, if there is one, matches the attributes of
- * the capability. Other namespaces must not add matching rules. For the
- * osgi.wiring.* namespaces the mandatory directive of the capability has to be
- * supported as well, that is added in a later step.
+ * the capability. For the osgi.wiring.* namespaces the filter has to use all
+ * mandatory attributes of the capability. Other namespaces must not add
+ * matching rules.
  */
 pred satisfies[c : Capability, r : Requirement] {
 	c.namespace.name = r.namespace
 	all f : r.filter | c.attributes in f.matches
+	c in WiringCapability implies c.mandatory in names[r.filter]
+}
+
+/*
+ * Capabilities of the osgi.wiring.package and osgi.wiring.bundle namespaces.
+ *
+ * Spec: https://osgi.github.io/osgi/core/framework.namespaces.html#framework.namespaces-wiring.package.namespace
+ * Spec: https://osgi.github.io/osgi/core/framework.namespaces.html#framework.namespaces-wiring.bundle.namespace
+ *
+ * A capability of these namespaces is described by typed fields, its attributes
+ * are derived from them. So a scenario states what a bundle exports and the
+ * attribute dictionary that filters match follows.
+ */
+
+/** The string value atom for the string, none if there is none. */
+fun stringValue[s : String] : lone StringValue {
+	string.s
+}
+
+/** The version value atom for the version, none if there is none. */
+fun versionValue[v : Version] : lone VersionValue {
+	version.v
+}
+
+/**
+ * Common to the osgi.wiring.* namespaces of a bundle: the version of the
+ * bundle providing the capability (AbstractWiringNamespace).
+ */
+abstract sig BundleWiringCapability extends WiringCapability {
+	bundleVersion : one Version
+}
+
+/**
+ * An exported package.
+ * Attributes: osgi.wiring.package, version, bundle-symbolic-name, bundle-version,
+ * all mandatory in the namespace definition. Further attributes of the
+ * Export-Package clause are not modelled yet.
+ */
+sig PackageCapability extends BundleWiringCapability {
+	packageName : one String,
+	packageVersion : one Version,
+	bundleSymbolicName : one String
+} {
+	namespace = PackageNamespace
+	one stringValue[packageName] and one versionValue[packageVersion]
+	one stringValue[bundleSymbolicName] and one versionValue[bundleVersion]
+	attributes.entries =
+		("osgi.wiring.package" -> stringValue[packageName])
+		+ ("version" -> versionValue[packageVersion])
+		+ ("bundle-symbolic-name" -> stringValue[bundleSymbolicName])
+		+ ("bundle-version" -> versionValue[bundleVersion])
+}
+
+/**
+ * A bundle that can be required (Require-Bundle).
+ * Attributes: osgi.wiring.bundle and bundle-version, both mandatory.
+ */
+sig BundleCapability extends BundleWiringCapability {
+	symbolicName : one String
+} {
+	namespace = BundleNamespace
+	one stringValue[symbolicName] and one versionValue[bundleVersion]
+	attributes.entries =
+		("osgi.wiring.bundle" -> stringValue[symbolicName])
+		+ ("bundle-version" -> versionValue[bundleVersion])
 }
 
 run example {
-	some r : Resource | some r.capabilities and some r.requirements and some r.capabilities.attributes.entries
-} for 3 Filter, 3 Dictionary, 3 Resource, 3 Capability, 2 Requirement, 2 Namespace, 4 Value, 3 Version, exactly 3 String, 3 Int
+	some p : PackageCapability, r : Requirement | some r.filter and satisfies[p, r]
+} for 3 Filter, 4 Dictionary, 3 Resource, 3 Capability, 2 Requirement, 4 Namespace, 6 Value, 3 Version, exactly 8 String, 3 Int

@@ -7,7 +7,7 @@ public class ResourcesTest {
 
 	static final AlloyModel	MODEL	= new AlloyModel("resources");
 
-	static final String		SCOPE	= "for 3 Filter, 3 Dictionary, 4 Resource, 4 Capability, 3 Requirement, 2 Namespace, 4 Value, 3 Version, exactly 3 String, 3 Int";
+	static final String		SCOPE	= "for 3 Filter, 3 Dictionary, 4 Resource, 4 Capability, 3 Requirement, 4 Namespace, 8 Value, 3 Version, exactly 8 String, 3 Int";
 
 	@AfterAll
 	static void allCommandsCovered() {
@@ -24,7 +24,7 @@ public class ResourcesTest {
 		MODEL.assertSnippetUnsatisfiable("""
 			run { some disj a, b : Capability |
 				capabilities.a = capabilities.b and a.namespace = b.namespace
-					and a.attributes = b.attributes and a.directives = b.directives
+					and a.attributes = b.attributes and a.mandatory = b.mandatory
 			} %s
 			""".formatted(SCOPE));
 	}
@@ -34,7 +34,7 @@ public class ResourcesTest {
 		MODEL.assertSnippetSatisfiable("""
 			run { some disj a, b : Capability |
 				capabilities.a != capabilities.b and a.namespace = b.namespace
-					and a.attributes = b.attributes and a.directives = b.directives
+					and a.attributes = b.attributes and a.mandatory = b.mandatory
 			} %s
 			""".formatted(SCOPE));
 	}
@@ -68,11 +68,11 @@ public class ResourcesTest {
 	}
 
 	@Test
-	void capabilitiesDifferingInDirectivesAreDistinct() {
+	void capabilitiesDifferingInMandatoryAreDistinct() {
 		MODEL.assertSnippetSatisfiable("""
-			run { some disj a, b : Capability |
+			run { some disj a, b : WiringCapability |
 				capabilities.a = capabilities.b and a.namespace = b.namespace
-					and a.attributes = b.attributes and a.directives != b.directives
+					and a.attributes = b.attributes and a.mandatory != b.mandatory
 			} %s
 			""".formatted(SCOPE));
 	}
@@ -125,9 +125,9 @@ public class ResourcesTest {
 	}
 
 	@Test
-	void requirementWithoutFilterIsSatisfiedByNamespace() {
+	void requirementWithoutFilterIsSatisfiedByNamespaceOutsideWiring() {
 		MODEL.assertSnippetHolds("""
-			check { all c : Capability, r : Requirement | no r.filter implies (satisfies[c, r] iff c.namespace.name = r.namespace) } %s
+			check { all c : Capability - WiringCapability, r : Requirement | no r.filter implies (satisfies[c, r] iff c.namespace.name = r.namespace) } %s
 			""".formatted(SCOPE));
 	}
 
@@ -137,6 +137,81 @@ public class ResourcesTest {
 			run { some disj c, d : Capability, r : Requirement | some r.filter
 				and c.namespace = d.namespace and c.namespace.name = r.namespace
 				and satisfies[c, r] and not satisfies[d, r]
+			} %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void wiringNamespacesHaveWiringCapabilities() {
+		MODEL.assertSnippetHolds("""
+			check { all c : Capability | c.namespace in WiringNamespace iff c in WiringCapability } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void mandatoryAttributeMustBeUsedInTheFilter() {
+		MODEL.assertSnippetUnsatisfiable("""
+			run { some c : WiringCapability, r : Requirement |
+				satisfies[c, r] and some a : c.mandatory | a not in names[r.filter]
+			} %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void wiringCapabilityWithMandatoryCanBeSatisfied() {
+		MODEL.assertSnippetSatisfiable("""
+			run { some c : WiringCapability, r : Requirement | some c.mandatory and satisfies[c, r] } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void mandatoryAttributeMustExist() {
+		MODEL.assertSnippetHolds("""
+			check { all c : WiringCapability, a : c.mandatory | some c.attributes.entries[a] } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void packageCapabilityHasTheDefinedAttributes() {
+		MODEL.assertSnippetHolds("""
+			check { all p : PackageCapability | p.attributes.entries.Value =
+				"osgi.wiring.package" + "version" + "bundle-symbolic-name" + "bundle-version" } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void bundleCapabilityHasTheDefinedAttributes() {
+		MODEL.assertSnippetHolds("""
+			check { all b : BundleCapability | b.attributes.entries.Value = "osgi.wiring.bundle" + "bundle-version" } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void attributesAreTypedFromTheFields() {
+		MODEL.assertSnippetHolds("""
+			check { all p : PackageCapability |
+				p.attributes.entries["version"].version = p.packageVersion
+				and p.attributes.entries["osgi.wiring.package"].string = p.packageName
+			} %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void packageCapabilityMatchesFilterOnItsPackage() {
+		MODEL.assertSnippetSatisfiable("""
+			run { some p : PackageCapability, r : Requirement, f : Equal |
+				r.filter = f and f.attribute = "osgi.wiring.package" and f.value = p.attributes.entries["osgi.wiring.package"]
+					and p.mandatory = "osgi.wiring.package" and satisfies[p, r]
+			} %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void packageRequirementWithoutMandatoryAttributeDoesNotMatch() {
+		MODEL.assertSnippetUnsatisfiable("""
+			run { some p : PackageCapability, r : Requirement |
+				p.mandatory = "bundle-symbolic-name" and r.namespace = "osgi.wiring.package"
+					and "bundle-symbolic-name" not in names[r.filter] and satisfies[p, r]
 			} %s
 			""".formatted(SCOPE));
 	}

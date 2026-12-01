@@ -76,6 +76,11 @@ fact acyclic {
 	no f : Filter | f in f.^(operands + operand)
 }
 
+/** The attribute names the filter compares, in any of its comparisons. */
+fun names[f : Filter] : set String {
+	(f.*(operands + operand) & Comparison).attribute
+}
+
 /**
  * The value of an attribute, none if the dictionary does not have the attribute.
  * A comparison with a missing attribute is false.

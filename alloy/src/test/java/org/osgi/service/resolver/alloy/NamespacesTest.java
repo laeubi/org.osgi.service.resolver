@@ -32,4 +32,11 @@ public class NamespacesTest {
 			check { all a, b : Namespace | a.name = b.name implies a = b } %s
 			""".formatted(SCOPE));
 	}
+
+	@Test
+	void packageAndBundleNamespaceAreWiringNamespaces() {
+		MODEL.assertSnippetHolds("""
+			check { PackageNamespace + BundleNamespace in WiringNamespace and PackageNamespace != BundleNamespace and PackageNamespace.name = "osgi.wiring.package" and BundleNamespace.name = "osgi.wiring.bundle" } %s
+			""".formatted(SCOPE));
+	}
 }

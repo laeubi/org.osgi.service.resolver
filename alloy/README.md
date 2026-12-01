@@ -70,6 +70,8 @@ The namespace is the type of a capability and a requirement, they can only match
 * `Namespace` has a `name`, e.g. `osgi.identity`, `osgi.wiring.package` or `osgi.ee`.
   The API exposes a namespace only as this string.
 * Namespaces are unique by name.
+* `PackageNamespace` and `BundleNamespace` are the definitions of `osgi.wiring.package` and `osgi.wiring.bundle`, both wiring namespaces.
+* `WiringNamespace` groups the `osgi.wiring.*` namespaces (Java: `AbstractWiringNamespace`), which share the `mandatory` rule, see `resources.als`.
 
 ### `resources.als`
 
@@ -77,18 +79,22 @@ Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.re
 
 * `Resource` declares its `capabilities` and `requirements`.
   Every capability and requirement is declared by exactly one resource (`declaringResource`).
-* `Capability` has a `namespace` (see `namespaces.als`), `attributes` (a `Dictionary` from `filters.als`) and `directives` (name to string).
+* `Capability` has a `namespace` (see `namespaces.als`) and `attributes` (a `Dictionary` from `filters.als`).
+  There is no generic directive map: directives that matter are typed fields of the capabilities that support them.
+* `WiringCapability` is a capability in an `osgi.wiring.*` namespace and has the `mandatory` directive, a set of attribute names.
+  Capabilities of the `osgi.wiring.*` namespaces are exactly the wiring capabilities.
 * `Requirement` has the `namespace` as a string, like `Requirement.getNamespace`, and an optional `filter`.
   The resolver and the matching rules read nothing else from a requirement apart from the `resolution` and `cardinality` directives, which are added with the resolution step.
-* A resource never declares the same capability or requirement twice (same namespace, attributes and directives for capabilities, namespace and filter for requirements).
+* A resource never declares the same capability or requirement twice (same namespace, attributes and `mandatory` for capabilities, namespace and filter for requirements).
   Since the API includes the resource in the equality, capabilities and requirements of different resources are never equal.
 * `satisfies[c, r]`: the capability can satisfy the requirement.
   It has the namespace named by the requirement and the filter, if there is one, matches the attributes of the capability.
   A requirement without a filter is satisfied by every capability of the namespace.
+  For a `WiringCapability` the filter must also use all its `mandatory` attributes (`names[f]` are the attribute names a filter compares).
 * `capabilitiesIn` and `requirementsIn` look up what a resource declares in a namespace.
   Two requirements with structurally equal filters but different `Filter` atoms count as different, because filters are compared by atom.
 
-Not modelled: the `mandatory` directive of `osgi.wiring.*` capabilities (part of matching in the spec, it needs concrete namespaces), the meaning of other directives, case insensitivity of attribute names, hosted capabilities and requirements.
+Not modelled: the other directives, case insensitivity of attribute names, hosted capabilities and requirements.
 
 Specification notes:
 
@@ -98,9 +104,30 @@ Specification notes:
   The model assumes it.
 * `Requirement.getResource()` may return `null` for synthesized requirements, which the Resolver specification does not mention.
   The resolver only handles requirements of resources, so the model requires a resource.
+* The spec does not say that a mandatory attribute has to exist on the capability.
+  The model requires it, as a capability could never match otherwise.
 * The spec does not say what a requirement without `filter` directive matches.
   The model lets it match every capability of the namespace.
 * Requirement attributes have no specified semantics and the resolver does not need them, so the model leaves them out.
+
+#### Package and bundle capabilities
+
+Spec for the typed capabilities: [osgi.wiring.package](https://osgi.github.io/osgi/core/framework.namespaces.html#framework.namespaces-wiring.package.namespace) and [osgi.wiring.bundle](https://osgi.github.io/osgi/core/framework.namespaces.html#framework.namespaces-wiring.bundle.namespace) namespace definitions, API `PackageNamespace`, `BundleNamespace` and `AbstractWiringNamespace`.
+
+The capabilities of the two namespaces every resolve operation needs.
+A capability is described by typed fields and its attributes are derived from them, so a scenario states what a bundle exports and no attribute dictionary has to be built by hand.
+
+* `BundleWiringCapability` has the `bundleVersion` that all wiring capabilities of a bundle carry.
+* `PackageCapability` is an exported package: `packageName`, `packageVersion` and `bundleSymbolicName`.
+  Attributes: `osgi.wiring.package`, `version`, `bundle-symbolic-name` and `bundle-version`, all mandatory in the namespace definition.
+* `BundleCapability` is a bundle that can be required: `symbolicName` and `bundleVersion`.
+  Attributes: `osgi.wiring.bundle` and `bundle-version`.
+
+Not modelled: further attributes of the `Export-Package` and `Bundle-SymbolicName` clauses, the other directives (`uses`, `include`, `exclude`, `singleton`, `fragment-attachment`, `deprecated`), requirement directives such as `visibility`, and `osgi.identity` and `osgi.wiring.host`.
+
+Specification notes:
+
+* The `mandatory` directive is listed as part of the matching rules for the `osgi.wiring.*` namespaces, but is declared only in the API documentation of `AbstractWiringNamespace`.
 
 ### `filters.als`
 

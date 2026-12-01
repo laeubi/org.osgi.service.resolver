@@ -17,6 +17,29 @@ sig Namespace {
 	name : one String
 }
 
+/**
+ * The osgi.wiring.* namespaces share rules, e.g. the mandatory directive of
+ * their capabilities is part of matching, see resources.als.
+ * The Java class is AbstractWiringNamespace.
+ */
+abstract sig WiringNamespace extends Namespace {}
+
+/**
+ * The osgi.wiring.package namespace.
+ * Spec: https://osgi.github.io/osgi/core/framework.namespaces.html#framework.namespaces-wiring.package.namespace
+ */
+one sig PackageNamespace extends WiringNamespace {} {
+	name = "osgi.wiring.package"
+}
+
+/**
+ * The osgi.wiring.bundle namespace.
+ * Spec: https://osgi.github.io/osgi/core/framework.namespaces.html#framework.namespaces-wiring.bundle.namespace
+ */
+one sig BundleNamespace extends WiringNamespace {} {
+	name = "osgi.wiring.bundle"
+}
+
 /** Two namespaces with the same name are the same namespace. */
 fact uniqueName {
 	all disj a, b : Namespace | a.name != b.name
