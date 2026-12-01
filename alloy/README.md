@@ -61,14 +61,23 @@ Specification notes:
 
 * If capabilities of one namespace use different types for the same attribute, the spec only implies that comparison fails (result `false`).
 
+### `namespaces.als`
+
+Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html) (6.3 Namespaces), API `Capability.getNamespace` and `Requirement.getNamespace`.
+
+The namespace is the type of a capability and a requirement, they can only match when they are in the same namespace.
+
+* `Namespace` has a `name`, e.g. `osgi.identity`, `osgi.wiring.package` or `osgi.ee`.
+  The API exposes a namespace only as this string.
+* Namespaces are unique by name.
+
 ### `resources.als`
 
 Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html) (6.1 Introduction, 6.2 Resources, 6.3 Namespaces), API `org.osgi.resource`.
 
 * `Resource` declares its `capabilities` and `requirements`.
   Every capability and requirement is declared by exactly one resource (`declaringResource`).
-* `Namespace` is a type of its own, so that specific namespaces can extend it.
-* `Capability` and `Requirement` each have a `namespace`, `attributes` (name to `Value`) and `directives` (name to string).
+* `Capability` and `Requirement` each have a `namespace` (see `namespaces.als`), `attributes` (name to `Value`) and `directives` (name to string).
 * A resource never declares the same capability or requirement twice (same namespace, attributes and directives).
   Since the API includes the resource in the equality, capabilities and requirements of different resources are never equal.
 * `capabilitiesIn` and `requirementsIn` look up what a resource declares in a namespace.

@@ -8,14 +8,7 @@
 module resources
 
 open values
-
-/**
- * A namespace defines the semantics of the attributes and directives of the
- * capabilities and requirements living in it.
- * The API identifies a namespace by a string, here it is an atom so that
- * specific namespaces can extend it later.
- */
-sig Namespace {}
+open namespaces
 
 /**
  * A resource declares capabilities and requirements.
