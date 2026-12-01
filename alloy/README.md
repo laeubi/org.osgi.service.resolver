@@ -154,3 +154,28 @@ Specification notes:
   The model expects the filter to have the right type from the start, so a filter value of another type than the attribute never matches.
   The specification behaves differently only for capabilities whose attribute has an unexpected type.
 * Approximate matching is implementation specific.
+
+### `resolve.als`
+
+Spec: Resolve Context in the [Resolver Service Specification](https://osgi.github.io/osgi/core/service.resolver.html), [`ResolveContext.findProviders`](https://osgi.github.io/osgi/core/service.resolver.html#org.osgi.service.resolver.ResolveContext.findProviders-Requirement-) and [`isEffective`](https://osgi.github.io/osgi/core/service.resolver.html#org.osgi.service.resolver.ResolveContext.isEffective-Requirement-).
+
+The resolver does not match requirements and capabilities itself.
+It asks the resolve context for the capabilities that can satisfy a requirement and tries them in the given order.
+The candidates are therefore an input of a resolve operation, not something the model computes.
+
+* `ResolveContext` is a singleton: an instance of the model is one resolve operation on a set of resources.
+* `candidates` is the model of `findProviders`: for each requirement a list of capabilities in order of preference, possibly empty.
+  `findProviders[r]` gives the list as a relation from index to capability, `candidateSet[r]` ignores the order.
+* `isEffective` is not modelled.
+  The model assumes that a resource used in a resolve operation only declares requirements that are effective, so there is nothing to filter.
+  Requirements that are not effective are simply left out of the input.
+* `wellFormed` is an optional predicate, not a fact: every candidate of a requirement satisfies it (`satisfies` from `resources.als`).
+  A concrete scenario can state its candidates directly, a generated world can ask for `wellFormed` to let Alloy find only valid contexts.
+
+Not modelled: a completeness predicate (every satisfying capability is a candidate), and the singleton rule of the resolve context.
+
+Specification notes:
+
+* The spec does not say if the list of candidates may contain duplicates, or has to contain all matching capabilities.
+  The model allows both.
+* The `effective` directive is only the "primary use case" of `isEffective`, implementations are free to use any test.
