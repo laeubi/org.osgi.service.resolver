@@ -3,6 +3,10 @@
  *
  * Spec: https://osgi.github.io/osgi/core/framework.module.html#framework.module.filtersyntax
  *
+ * A filter is generic: it matches a dictionary of typed values, like
+ * Filter.matches(Map) which respects the case of the keys. What the dictionary
+ * stands for (e.g. the attributes of a capability) is not a concern of this module.
+ *
  * Filter values are typed (see values.als): converting the string of a filter
  * into the type of the compared attribute is a concern of whoever builds the
  * filter, not of the model.
@@ -10,11 +14,23 @@
 module filters
 
 open values
-open resources
 
-/** A filter matches a set of capabilities, defined by the facts below. */
+/**
+ * A map from names to values, the input of a filter.
+ * Dictionaries with the same entries are the same dictionary.
+ * A name has at most one value, a missing name is not present.
+ */
+sig Dictionary {
+	entries : String -> lone Value
+}
+
+fact uniqueDictionaries {
+	all disj a, b : Dictionary | a.entries != b.entries
+}
+
+/** A filter is a tree of operators and comparisons, it matches a set of dictionaries. */
 abstract sig Filter {
-	matches : set Capability
+	matches : set Dictionary
 }
 
 /** A filter combining other filters, the grammar requires at least one operand. */
@@ -61,23 +77,23 @@ fact acyclic {
 }
 
 /**
- * The value of an attribute, none if the capability does not have the attribute.
+ * The value of an attribute, none if the dictionary does not have the attribute.
  * A comparison with a missing attribute is false.
  */
-fun attr[c : Capability, f : Comparison] : lone Value {
-	c.attributes[f.attribute]
+fun value[d : Dictionary, f : Comparison] : lone Value {
+	d.entries[f.attribute]
 }
 
 fact semantics {
-	all f : And, c : Capability | c in f.matches iff all g : f.operands | c in g.matches
-	all f : Or, c : Capability | c in f.matches iff some g : f.operands | c in g.matches
-	all f : Not, c : Capability | c in f.matches iff c not in f.operand.matches
-	all f : Present, c : Capability | c in f.matches iff some attr[c, f]
-	all f : Equal, c : Capability | c in f.matches iff some v : attr[c, f] | equal[v, f.value]
-	all f : GreaterEq, c : Capability | c in f.matches iff some v : attr[c, f] | lessOrEqual[f.value, v]
-	all f : LessEq, c : Capability | c in f.matches iff some v : attr[c, f] | lessOrEqual[v, f.value]
+	all f : And, d : Dictionary | d in f.matches iff all g : f.operands | d in g.matches
+	all f : Or, d : Dictionary | d in f.matches iff some g : f.operands | d in g.matches
+	all f : Not, d : Dictionary | d in f.matches iff d not in f.operand.matches
+	all f : Present, d : Dictionary | d in f.matches iff some value[d, f]
+	all f : Equal, d : Dictionary | d in f.matches iff some v : value[d, f] | equal[v, f.value]
+	all f : GreaterEq, d : Dictionary | d in f.matches iff some v : value[d, f] | lessOrEqual[f.value, v]
+	all f : LessEq, d : Dictionary | d in f.matches iff some v : value[d, f] | lessOrEqual[v, f.value]
 }
 
 run example {
-	some f : And, c : Capability | c in f.matches and some f.operands
-} for 4 Filter, 3 Resource, 3 Capability, 3 Requirement, 2 Namespace, 4 Value, 3 Version, exactly 3 String, 3 Int
+	some f : And, d : Dictionary | d in f.matches and some f.operands
+} for 4 Filter, 3 Dictionary, 4 Value, 3 Version, exactly 3 String, 3 Int

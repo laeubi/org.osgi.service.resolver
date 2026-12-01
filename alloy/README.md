@@ -73,16 +73,22 @@ The namespace is the type of a capability and a requirement, they can only match
 
 ### `resources.als`
 
-Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html) (6.1 Introduction, 6.2 Resources, 6.3 Namespaces), API `org.osgi.resource`.
+Spec: [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html) (6.1 Introduction, 6.2 Resources, 6.3 Namespaces, 6.3.1 Matching), API `org.osgi.resource`.
 
 * `Resource` declares its `capabilities` and `requirements`.
   Every capability and requirement is declared by exactly one resource (`declaringResource`).
-* `Capability` and `Requirement` each have a `namespace` (see `namespaces.als`), `attributes` (name to `Value`) and `directives` (name to string).
-* A resource never declares the same capability or requirement twice (same namespace, attributes and directives).
+* `Capability` has a `namespace` (see `namespaces.als`), `attributes` (a `Dictionary` from `filters.als`) and `directives` (name to string).
+* `Requirement` has the `namespace` as a string, like `Requirement.getNamespace`, and an optional `filter`.
+  The resolver and the matching rules read nothing else from a requirement apart from the `resolution` and `cardinality` directives, which are added with the resolution step.
+* A resource never declares the same capability or requirement twice (same namespace, attributes and directives for capabilities, namespace and filter for requirements).
   Since the API includes the resource in the equality, capabilities and requirements of different resources are never equal.
+* `satisfies[c, r]`: the capability can satisfy the requirement.
+  It has the namespace named by the requirement and the filter, if there is one, matches the attributes of the capability.
+  A requirement without a filter is satisfied by every capability of the namespace.
 * `capabilitiesIn` and `requirementsIn` look up what a resource declares in a namespace.
+  Two requirements with structurally equal filters but different `Filter` atoms count as different, because filters are compared by atom.
 
-Not modelled: the meaning of directives, case insensitivity of attribute names, hosted capabilities and requirements.
+Not modelled: the `mandatory` directive of `osgi.wiring.*` capabilities (part of matching in the spec, it needs concrete namespaces), the meaning of other directives, case insensitivity of attribute names, hosted capabilities and requirements.
 
 Specification notes:
 
@@ -92,20 +98,28 @@ Specification notes:
   The model assumes it.
 * `Requirement.getResource()` may return `null` for synthesized requirements, which the Resolver specification does not mention.
   The resolver only handles requirements of resources, so the model requires a resource.
-* Requirement attributes have no specified semantics.
+* The spec does not say what a requirement without `filter` directive matches.
+  The model lets it match every capability of the namespace.
+* Requirement attributes have no specified semantics and the resolver does not need them, so the model leaves them out.
 
 ### `filters.als`
 
-Spec: [Filter Syntax](https://osgi.github.io/osgi/core/framework.module.html#framework.module.filtersyntax).
+Spec: [Filter Syntax](https://osgi.github.io/osgi/core/framework.module.html#framework.module.filtersyntax), API [`Filter.matches(Map)`](https://osgi.github.io/osgi/core/framework.api.html#org.osgi.framework.Filter.matches-Map-).
 
-* `Filter` has a `matches` relation to the capabilities it matches, defined by the semantic facts.
+A filter is generic and independent of resources: it matches a dictionary of typed values.
+The module could live next to `versions.als` in a model of the core framework.
+
+* `Dictionary` maps names to `Value`s, dictionaries with the same entries are the same dictionary.
+* `Filter` has a `matches` relation to the dictionaries it matches, defined by the semantic facts.
   Filters are finite trees.
 * `And`, `Or` (at least one operand) and `Not` combine filters.
-* `Present`, `Equal`, `GreaterEq` and `LessEq` compare the attribute of a capability, `attribute` is the name and `value` a typed `Value`.
-* A comparison with a missing attribute is false, so a `Not` of it matches.
+* `Present`, `Equal`, `GreaterEq` and `LessEq` compare an entry, `attribute` is the name and `value` a typed `Value`.
+* A comparison with a missing entry is false, so a `Not` of it matches.
 * A version range such as `[a,b)` needs no model of its own: it is the filter `(&(version>=a)(!(version>=b)))`.
+* Names are compared respecting case, like `Filter.matches(Map)` and `Filter.matchCase` do.
+  The resolver specification calls `filter.matches(c.getAttributes())`.
 
-Not modelled: substring and approximate (`~=`) matching, strings as ordered values, case insensitivity of attribute names, multi-valued attributes, and the requirement `filter` directive (the filter is not yet linked to a requirement).
+Not modelled: substring and approximate (`~=`) matching, the case insensitive `Filter.match(Dictionary)`, multi-valued attributes.
 
 Specification notes:
 
