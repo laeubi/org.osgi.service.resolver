@@ -51,6 +51,18 @@ pred wellFormed {
 	all r : Requirement, c : candidateSet[r] | satisfies[c, r]
 }
 
+/**
+ * The candidates are complete: every capability that satisfies a requirement
+ * is a candidate of it, so a requirement has no candidates only if nothing
+ * satisfies it.
+ * The spec does not require this, a resolve context may hide capabilities,
+ * which is why it is optional like wellFormed. Together they say the
+ * candidates of a requirement are exactly the capabilities satisfying it.
+ */
+pred complete {
+	all r : Requirement, c : Capability | satisfies[c, r] implies c in candidateSet[r]
+}
+
 run example {
 	some r : Requirement | #findProviders[r] > 1
 } for 3 Filter, 4 Dictionary, 3 Resource, 3 Capability, 2 Requirement, 4 Namespace, 6 Value, 3 Version, exactly 8 String, 3 Int

@@ -62,6 +62,12 @@ public class AlloyModel {
 		assertTrue(execute(source, command).satisfiable(), "No instance found for run " + command);
 	}
 
+	/** A named {@code run} must have no instance. */
+	public void assertUnsatisfiable(String command) {
+		covered.add(command);
+		assertFalse(execute(source, command).satisfiable(), "Instance found for run " + command);
+	}
+
 	/** The snippet, a single {@code check} command, must not have a counterexample. */
 	public void assertSnippetHolds(String snippet) {
 		assertFalse(executeSnippet(snippet).satisfiable(), "Counterexample found for " + snippet);

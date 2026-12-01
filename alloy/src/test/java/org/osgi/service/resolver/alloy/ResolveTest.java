@@ -90,4 +90,25 @@ public class ResolveTest {
 			run { wellFormed and some r : Requirement, c : candidateSet[r] | c.namespace.name != r.namespace } %s
 			""".formatted(SCOPE));
 	}
+
+	@Test
+	void wellFormedAndCompleteMeansCandidatesAreExactlyTheSatisfying() {
+		MODEL.assertSnippetHolds("""
+			check { (wellFormed and complete) implies all r : Requirement | candidateSet[r] = { c : Capability | satisfies[c, r] } } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void completeDemandsSatisfyingCapabilitiesAreCandidates() {
+		MODEL.assertSnippetUnsatisfiable("""
+			run { complete and some r : Requirement, c : Capability | satisfies[c, r] and c not in candidateSet[r] } %s
+			""".formatted(SCOPE));
+	}
+
+	@Test
+	void completeAllowsRequirementWithoutCandidatesIfNothingSatisfies() {
+		MODEL.assertSnippetSatisfiable("""
+			run { complete and some r : Requirement | no candidateSet[r] and no c : Capability | satisfies[c, r] } %s
+			""".formatted(SCOPE));
+	}
 }

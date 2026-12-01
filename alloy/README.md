@@ -172,12 +172,16 @@ The candidates are therefore an input of a resolve operation, not something the 
 * `wellFormed` is an optional predicate, not a fact: every candidate of a requirement satisfies it (`satisfies` from `resources.als`).
   A concrete scenario can state its candidates directly, a generated world can ask for `wellFormed` to let Alloy find only valid contexts.
 
-Not modelled: a completeness predicate (every satisfying capability is a candidate), and the singleton rule of the resolve context.
+* `complete` is the optional counterpart: every capability that satisfies a requirement is one of its candidates.
+  With `wellFormed` the candidates of a requirement are exactly the capabilities satisfying it, so a resolve only fails for a reason in the resources, not because the context hides a provider.
+  It only looks at the capabilities of the instance, a context that knows fewer resources is not expressed.
+
+Not modelled: the singleton rule of the resolve context.
 
 Specification notes:
 
 * The spec does not say if the list of candidates may contain duplicates, or has to contain all matching capabilities.
-  The model allows both.
+  The model allows both, `complete` is available for scenarios that want it.
 * The `effective` directive is only the "primary use case" of `isEffective`, implementations are free to use any test.
 
 ### `wires.als`
@@ -226,3 +230,25 @@ Specification notes:
 
 * The spec does not say whether a resolver must resolve as many optional resources as possible.
   A maximality condition could be stated later, but needs a decision on what the spec requires.
+
+### Examples
+
+The modules in `src/main/alloy/examples` apply the model to concrete scenarios.
+They name their atoms and fix all inputs, so each `run` is a question like "can this resolve?".
+Tests assert the expected answer, so a change of the model that alters an example is noticed.
+
+`examples/imports.als`: one bundle exports package `p` in version 1.0.0 and three bundles import it.
+The commands assume a well formed and complete resolve context.
+
+* The importer with a matching filter resolves with one wire to the exporter.
+* The importer asking for version 2.0.0 or higher cannot be resolved, there is no valid result.
+* The importer asking for another package cannot be resolved either.
+
+What the examples show about the model:
+
+* Validity is relative to the resolve context.
+  The candidate lists are an input, so `valid` alone does not say that a resource with a satisfiable requirement must resolve.
+  The example therefore assumes `wellFormed` and `complete`.
+* The resolved set is not minimal.
+  A resource that nobody needs can be part of a valid result, which a resolver would not produce.
+  Whether a model needs minimality depends on what is to be proven.
