@@ -200,3 +200,29 @@ Specification notes:
 
 * The spec does not forbid a resource wiring to itself, e.g. a bundle importing its own export.
   The model allows it.
+
+### `resolution.als`
+
+Spec: [Resolver](https://osgi.github.io/osgi/core/service.resolver.html), [Resource API Specification](https://osgi.github.io/osgi/core/framework.resource.html).
+
+Alloy does not compute a resolve result, it describes when a result is valid.
+A resolve operation is the search for an instance in which `valid` holds, and no instance means the resolve fails.
+
+* `valid[toResolve, resolved]` holds if
+  * all resources to resolve are resolved,
+  * every requirement of a resolved resource has exactly one wire,
+  * wires only exist for requirements of resolved resources and connect to a candidate of the resolve context,
+  * the provider of every wire is resolved.
+* `requirementsOf[res]` are the requirements declared by a resource.
+
+Not modelled:
+
+* optional resources (`getOptionalResources`), all resources to resolve are mandatory
+* the `resolution` directive of requirements, all requirements are mandatory
+* the `cardinality` directive, all requirements have cardinality single
+* existing wirings (`getWirings`), hosted capabilities, fragments, `uses` constraints and singletons
+
+Specification notes:
+
+* The spec does not say whether a resolver must resolve as many optional resources as possible.
+  A maximality condition could be stated later, but needs a decision on what the spec requires.
